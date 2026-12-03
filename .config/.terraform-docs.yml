@@ -2,48 +2,137 @@ version: ""
 
 formatter: markdown table
 
-name: gcp-terraform-cnq
+name: qumulo-terraform-gcp
 
 content: |-
 
-  <a target="_blank" href="https://qumulo.com/"><img src="./.config/images/qumulo-scale-anywhere-logo.webp" style="width:150px;height:53px;"></a>
+  <a target="_blank" href="https://qumulo.com/"><img src="./images/qumulo-scale-anywhere-logo.webp" style="width:150px;height:53px;"></a>
 
-  # Deploying Cloud Native Qumulo (CNQ) on GCP Using Terraform [![Latest Release](https://img.shields.io/github/release/qumulo/qumulo-terraform-gcp.svg)](https://github.com/qumulo/qumulo-terraform-gcp/releases)
-  This repository contains comprehensive Terraform modules that let you deploy Google Cloud Storage buckets and then create a CNQ cluster with 1 or 3 to 24 VMs that are well-architected and have fully elastic compute and persistent object storage.
+  # Deploying Cloud Native Qumulo (CNQ) on GCP with Terraform [![Latest Release](https://img.shields.io/github/release/qumulo/qumulo-terraform-gcp.svg)](https://github.com/qumulo/qumulo-terraform-gcp/releases)
+  This repository contains Terraform which deploys GCS buckets and a CNQ cluster with 3 or more instances on GCP.
+  NOTE: as of version 3.0 this Terraform uses the Qumulo GCP Provider.  This greatly simplifies Terraform operations and makes compute elasticity changes even more elegant.  To learn more about the provider read the [provider docs](https://qumulo.github.io/terraform-provider-qumulo-cloud/).
+
+  ## Configure Terraform backend.tf
+  This Terraform defaults to store state on GCS.  As such the ./backend.tf must both be configured with the GCS bucket you choose to store state in.
+  Note you can't put variables in the backend.tf config, which is why this note is here. If you call this Terraform as a module the backend.tf will be ignored.
 
   ## Getting Started with Cloud Native Qumulo (CNQ)
   For an overview of CNQ, its reference architecture, and limits, see [How Cloud Native Qumulo Works](https://docs.qumulo.com/cloud-native-gcp-administrator-guide/getting-started/how-cloud-native-qumulo-works.html) and for prerequisites and detailed instructions, see [Deploying Cloud Native Qumulo on GCP with Terraform](https://docs.qumulo.com/cloud-native-gcp-administrator-guide/getting-started/terraform.html) on the Documentation Portal.
 
-  Qumulo Core >= 7.6.0 is required for this Terraform
+  Qumulo Core >= 7.11.0 is required for this Terraform
 
   > ✅ **Tip:** For help with deployment, configuration, updates, scaling out your cluster, and best practices for high performance, [message us on Slack](https://docs.qumulo.com/contacting-qumulo-care-team.html).
 
-  ---
-  
-  ### Description of Modules in This Repository
-  There are two modules in this repository *persistent-storage* and *compute*.  The *persistent-storage* module creates the GCS buckets for all data the Qumulo cluster stores.
-  The *compute* module creates the GCE VMs and the Qumulo NeuralCache which form the compute resources for the cluster.
 
   ---
   
-  ### Terraform deployment
-  You may choose to deploy each module using the `terraform.tfvars` file with your specific variable values.  Alternatively, if you are integrating into a CI/CD pipeline, you may
-  opt to call the module directly passing in the variables for the module.
+  ### Standard Deployment Example
+  
+  ```hcl
+  {{ include "examples/standard.tf" }}
+  ```
+  
+  ## NeuralSearch (optional)
+
+  NeuralSearch is a Qumulo appliance that indexes the files on your cluster and serves a search UI. This module deploys it as a single GCE VM in the cluster VPC. It is off by default. The module uses the `qumulo_neuralsearch_gcp` provider resource, which requires Qumulo provider 1.4.36 or later.
+
+  ### Enable NeuralSearch
+
+  Set these variables in `terraform.tfvars` or in your module block.
+
+  ```hcl
+  ns_provision     = true
+  ns_allow_cidrs   = null # CIDR blocks allowed to reach the UI on TCP 443. Null allows the cluster VPC CIDR.
+  ns_instance_type = null # Null uses the provider default (n2d-standard-16).
+  ```
+
+  Deletion protection follows `deletion_protection` for the Qumulo Cluster.
+
+  ### Networking requirements
+
+  - The appliance subnet needs outbound HTTPS (for example through a NAT gateway) to `qumulo-neuralsearch.s3.us-west-2.amazonaws.com`, `get.docker.com`, `download.docker.com`, `public.ecr.aws`, the Ubuntu package mirrors`. If any are blocked, the apply waits until `provider_timeout_minutes` expires.
+  - The appliance must reach the cluster on TCP 8000 and NFS. The default `allow_cidrs` covers this because the VPC CIDR is always included. If you bring your own cluster security group with `cluster_security_group_id`, add these rules yourself.
+  - The UI listens on TCP 443 at the appliance private IP. Add peered VPC, VPN, or Direct Connect ranges to `neuralsearch_allow_cidrs` to reach it from outside the VPC.
+
+  ### First-boot wizard
+
+  1. Open the `neuralsearch_ui_url` output in a browser. Expect a self-signed certificate warning.
+  2. Enter either a floating IP or the DNS name of your cluster.
+  3. Sign in with a cluster account that holds the Administrators or Observers role.
+
+  ### Access the appliance
+
+  The appliance has no public IP. Open a shell through the GCP Console with the `neuralsearch_instance_id` output.
+
+  ### Limitations
+
+  The `qumulo_neuralsearch_gcp` resource does not support `terraform import`.
+
+  ---
+
+  ## NeuralProtect (Optional)
+
+  Deploys a Qumulo NeuralProtect appliance alongside an existing Qumulo cluster on GCP.
+
+  ### Bootstrap and network prerequisites
+
+  First-boot bootstrap always runs `apt-get update` and `dist-upgrade` from the cloud provider's Ubuntu archive mirrors. Bootstrap tools (`curl`, `gnupg`, and cloud-specific extras) and Docker (>= 20.10, `docker-ce` or `docker.io`) are installed only when missing; pre-baked images that already include them skip those apt steps. When Docker is not already on the VM image, bootstrap tries `docker.io` from those mirrors first and falls back to Docker CE from the **Nexus artifacts proxy** (`<nexus-api>/artifacts/docker/`) when public apt is blocked.
+
+  The Elastio `.deb` is fetched from the **Nexus artifacts proxy** for your Qumulo Nexus environment (for example `https://api.nexus.qumulo.com/artifacts/elastio/...`). The provider resolves `package_url` from that proxy when omitted. Explicit `package_url` values must be served from that proxy path unless `bootstrap_allow_public_internet` is set; public URLs (for example direct object-store links) are rejected at plan time when locked down.
+
+  The Threat Detection VM needs outbound HTTPS to your Qumulo Nexus API (artifacts proxy, fleet-service license channel, and appliance registration) and to your cloud provider APIs.
+
+  Custom or hardened images must include `curl`, `gnupg`, and `python3` (installed from apt by default). Bootstrap reads the cluster bearer from the dedicated TD Secrets Manager secret via the instance profile. Missing Elastio package dependencies may be satisfied from the image's Ubuntu apt sources during `dpkg` install.
+
+  ### Example Usage
+
+  ```hcl
+  np_deletion_protection = true
+  np_instance_type       = "n4d-standard-16"
+  np_provision           = true
+  ```
+  ### Accessing the NeuralProtect Dashboard
+
+  The NeuralProtect dashboard and configuration options are accessed via Qumulo Nexus.  Select your cluster and then choose the Threat Detection Tab.
+
+  ### Accessing the NeuralProtect VM
+
+  The TD VM has no public IP and no inbound rules from the Internet. Operators reach it via GCP Console via SSH. 
+
+  ### Deletion Protection
+
+  Set `np_deletion_protection = true` to protect the appliance VM instance with termination protection. Deleting a protected appliance is a deliberate two-step: set `np_deletion_protection = false`, run `terraform apply`, then run `terraform destroy`. Running destroy without the intermediate apply is refused, because the gate reads the prior state.
+
+  **Replacement interaction:** most of this resource's attributes (for example `os_disk_size_gb`) force replacement, and a replacement starts with a delete — so any replace-triggering change on a protected appliance is refused by the same gate. It takes **two separate applies**: first apply `deletion_protection = false` alone, then apply the replacing change. Combining both in one apply still fails because the replacement's delete reads the prior (protected) state. `create_before_destroy` does not avoid this: appliance resource names are deterministic from the cluster UUID, so a replacement instance cannot coexist with the protected one. This is intentional — a protected appliance cannot be silently recreated.
 
   ---
   
-  ### Terraform state management
-  By default the `backend.tf` files in each module are configured to write state to GCS.  It is absolutely critical that the state for each module is in a separate Terraform state file.
-  If deploying the modules as packaged and using the `terraform.tfvars` file you need to configure the bucket for GCS state storage in each `backend.tf` and specify that same bucket in the tf_persistent_storage_backed_bucket tfvar.  
-  Terraform will then create a 'tfstate' folder with unique subfolders for the state files for persistent-storage and compute.  This must be done prior to `terraform init`.  
-  If you are integrating this into your own CI/CD pipeline and calling the modules directly ensure that state is managed independently for both modules, as the `backend.tf` will be ignored.
-
+  ## Terraform Documentation
+  
+  > ℹ️ **Note:** This repository uses documentation generated with Terraform-Docs.
+  
+  {{ .Requirements }}
+  
+  {{ .Inputs }}
+  
+  {{ .Outputs }}
+  
   ---
   
   ## About This Repository
-  This repository uses the [MIT license](LICENSE). All contents Copyright &copy; 2025 [Qumulo, Inc.](https://qumulo.com), except where specified. All trademarks are property of their respective owners.
+  This repository uses the [MIT license](LICENSE). All contents Copyright &copy; 2026 [Qumulo, Inc.](https://qumulo.com), except where specified. All trademarks are property of their respective owners.
 
   For more information about this repository, contact [Dack Busch](https://github.com/dackbusch) and [Gokul Kupparaj](https://github.com/gokulku).
+
+sections:
+  show:
+    - requirements
+    - inputs
+    - outputs
+
+sort:
+  enabled: true
+  by: name
 
 output:
   file: README.md
