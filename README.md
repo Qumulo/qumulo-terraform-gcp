@@ -13,7 +13,7 @@ Note you can't put variables in the backend.tf config, which is why this note is
 ## Getting Started with Cloud Native Qumulo (CNQ)
 For an overview of CNQ, its reference architecture, and limits, see [How Cloud Native Qumulo Works](https://docs.qumulo.com/cloud-native-gcp-administrator-guide/getting-started/how-cloud-native-qumulo-works.html) and for prerequisites and detailed instructions, see [Deploying Cloud Native Qumulo on GCP with Terraform](https://docs.qumulo.com/cloud-native-gcp-administrator-guide/getting-started/terraform.html) on the Documentation Portal.
 
-Qumulo Core >= 7.11.0 is required for this Terraform
+Qumulo Core >= 7.10.3 is required for this Terraform to support CNQ on GCP Cold
 
 > ✅ **Tip:** For help with deployment, configuration, updates, scaling out your cluster, and best practices for high performance, [message us on Slack](https://docs.qumulo.com/contacting-qumulo-care-team.html).
 
@@ -85,7 +85,7 @@ Set these variables in `terraform.tfvars` or in your module block.
 ```hcl
 ns_provision     = true
 ns_allow_cidrs   = null # CIDR blocks allowed to reach the UI on TCP 443. Null allows the cluster VPC CIDR.
-ns_instance_type = null # Null uses the provider default (n2d-standard-16).
+ns_machine_type  = null # Null uses the provider default (n2d-standard-16).
 ```
 
 Deletion protection follows `deletion_protection` for the Qumulo Cluster.
@@ -93,8 +93,8 @@ Deletion protection follows `deletion_protection` for the Qumulo Cluster.
 ### Networking requirements
 
 - The appliance subnet needs outbound HTTPS (for example through a NAT gateway) to `qumulo-neuralsearch.s3.us-west-2.amazonaws.com`, `get.docker.com`, `download.docker.com`, `public.ecr.aws`, the Ubuntu package mirrors`. If any are blocked, the apply waits until `provider_timeout_minutes` expires.
-- The appliance must reach the cluster on TCP 8000 and NFS. The default `allow_cidrs` covers this because the VPC CIDR is always included. If you bring your own cluster security group with `cluster_security_group_id`, add these rules yourself.
-- The UI listens on TCP 443 at the appliance private IP. Add peered VPC, VPN, or Direct Connect ranges to `neuralsearch_allow_cidrs` to reach it from outside the VPC.
+- The appliance must reach the cluster on TCP 8000 and NFS. The default `allow_cidrs` covers this because the VPC CIDR is always included.
+- The UI listens on TCP 443 at the appliance private IP. Add peered VPC, VPN, or Direct Connect ranges to `ns_allow_cidrs` to reach it from outside the VPC.
 
 ### First-boot wizard
 
@@ -124,13 +124,13 @@ The Elastio `.deb` is fetched from the **Nexus artifacts proxy** for your Qumulo
 
 The Threat Detection VM needs outbound HTTPS to your Qumulo Nexus API (artifacts proxy, fleet-service license channel, and appliance registration) and to your cloud provider APIs.
 
-Custom or hardened images must include `curl`, `gnupg`, and `python3` (installed from apt by default). Bootstrap reads the cluster bearer from the dedicated TD Secrets Manager secret via the instance profile. Missing Elastio package dependencies may be satisfied from the image's Ubuntu apt sources during `dpkg` install.
+Custom or hardened images must include `curl`, `gnupg`, and `python3` (installed from apt by default). Bootstrap reads the cluster bearer from the dedicated TD Secret Manager secret via the VM profile. Missing Elastio package dependencies may be satisfied from the image's Ubuntu apt sources during `dpkg` install.
 
 ### Example Usage
 
 ```hcl
 np_deletion_protection = true
-np_instance_type       = "n4d-standard-16"
+np_machine_type        = "n4d-standard-16"
 np_provision           = true
 ```
 ### Accessing the NeuralProtect Dashboard
@@ -158,10 +158,9 @@ Set `np_deletion_protection = true` to protect the appliance VM instance with te
 | Name | Version |
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
-| <a name="requirement_google"></a> [google](#requirement\_google) | 8.8.1 |
+| <a name="requirement_google"></a> [google](#requirement\_google) | ~> 8.8.1 |
 | <a name="requirement_null"></a> [null](#requirement\_null) | >= 3.1 |
 | <a name="requirement_qumulo"></a> [qumulo](#requirement\_qumulo) | >= 1.4.39 |
-| <a name="requirement_random"></a> [random](#requirement\_random) | >= 3.1 |
 
 ## Inputs
 
@@ -178,8 +177,8 @@ Set `np_deletion_protection = true` to protect the appliance VM instance with te
 | <a name="input_cluster_stall_window_minutes"></a> [cluster\_stall\_window\_minutes](#input\_cluster\_stall\_window\_minutes) | OPTIONAL: The time after which Terraform will abondon the provider deployment if the Qumulo cluster is not progressing with the deployment. In minutes. | `number` | `20` | no |
 | <a name="input_cluster_version"></a> [cluster\_version](#input\_cluster\_version) | OPTIONAL: Qumulo software version. Defaults to latest. Immutable after creation. Upgrade version via cluster UI/API. | `string` | `null` | no |
 | <a name="input_deletion_protection"></a> [deletion\_protection](#input\_deletion\_protection) | Enables GCE Termination protection and prevents Terraform from destroying non-empty GCS Buckets | `bool` | `true` | no |
-| <a name="input_deployment_name"></a> [deployment\_name](#input\_deployment\_name) | Cluster name (2-15 alphanumeric characters). Used as a prefix for GCP resources created for this cluster. | `string` | n/a | yes |
-| <a name="input_floating_ip_count"></a> [floating\_ip\_count](#input\_floating\_ip\_count) | OPTIONAL: Number of floating IPs. Must be 0, or between 3 and 100. NOT applicable with multi-AZ deployments. | `number` | `12` | no |
+| <a name="input_deployment_name"></a> [deployment\_name](#input\_deployment\_name) | Cluster name (2-16 alphanumeric characters). Used as a prefix for GCP resources created for this cluster. | `string` | n/a | yes |
+| <a name="input_floating_ip_count"></a> [floating\_ip\_count](#input\_floating\_ip\_count) | OPTIONAL: Number of floating IPs. Must be 0, or between 3 and 100. | `number` | `12` | no |
 | <a name="input_kms_key_name"></a> [kms\_key\_name](#input\_kms\_key\_name) | OPTIONAL: KMS key name for encrypting GCP services like Persistent Disk and GCS (immutable after creation). Qumulo encrypts all data independent of GCP default or KMS keys. | `string` | `null` | no |
 | <a name="input_labels"></a> [labels](#input\_labels) | OPTIONAL: Labels to apply to all GCP resources created for this cluster. | `map(string)` | `null` | no |
 | <a name="input_machine_type"></a> [machine\_type](#input\_machine\_type) | GCE machine type for the cluster. Prefer z3-highmem.  Supported families include n2-highmem, n2d-highmem, or z3-highmem. | `string` | n/a | yes |
@@ -193,7 +192,7 @@ Set `np_deletion_protection = true` to protect the appliance VM instance with te
 | <a name="input_np_deletion_protection"></a> [np\_deletion\_protection](#input\_np\_deletion\_protection) | OPTIONAL: Causes Terraform to throw an error upon destroy for the NeuralProtect resource.  Safegaurd your NeuralProtect instance.  Set to false to destroy. | `bool` | `true` | no |
 | <a name="input_np_machine_type"></a> [np\_machine\_type](#input\_np\_machine\_type) | OPTIONAL: NeuralProtect GCE machine type. | `string` | `null` | no |
 | <a name="input_np_provision"></a> [np\_provision](#input\_np\_provision) | OPTIOINAL: true/false to enable deployment of NeuralProtect. | `bool` | `false` | no |
-| <a name="input_ns_allow_cidrs"></a> [ns\_allow\_cidrs](#input\_ns\_allow\_cidrs) | OPTIONAL: CIDR blocks allowed to reach the NeuralSearch UI on TCP 443. Defaults to the cluster VPC CIDR. Add peered VPC, VPN, or Direct Connect ranges here. | `list(string)` | `null` | no |
+| <a name="input_ns_allow_cidrs"></a> [ns\_allow\_cidrs](#input\_ns\_allow\_cidrs) | OPTIONAL: CIDR blocks allowed to reach the NeuralSearch UI on TCP 443. Defaults to the cluster VPC CIDR. Add peered VPC, VPN, or Cloud Interconnect ranges here. | `list(string)` | `null` | no |
 | <a name="input_ns_machine_type"></a> [ns\_machine\_type](#input\_ns\_machine\_type) | OPTIONAL: NeuralSearch GCE machine type. Null uses the provider default (n2d-standard-16). | `string` | `null` | no |
 | <a name="input_ns_provision"></a> [ns\_provision](#input\_ns\_provision) | OPTIONAL: true/false to enable deployment of the NeuralSearch appliance. | `bool` | `false` | no |
 | <a name="input_project_id"></a> [project\_id](#input\_project\_id) | GCP project id | `string` | n/a | yes |
@@ -223,7 +222,7 @@ Set `np_deletion_protection = true` to protect the appliance VM instance with te
 | <a name="output_neuralsearch_private_ip"></a> [neuralsearch\_private\_ip](#output\_neuralsearch\_private\_ip) | Private IP address of the NeuralSearch appliance. Null when NeuralSearch is not provisioned. |
 | <a name="output_neuralsearch_ui_url"></a> [neuralsearch\_ui\_url](#output\_neuralsearch\_ui\_url) | URL of the NeuralSearch web UI. Null when NeuralSearch is not provisioned. |
 | <a name="output_primary_ips"></a> [primary\_ips](#output\_primary\_ips) | Per-node primary IPs. Use these directly when no floating IPs are configured, or for per-node access. |
-| <a name="output_provisioner_log"></a> [provisioner\_log](#output\_provisioner\_log) | CloudWatch Log for the provisioner |
+| <a name="output_provisioner_log"></a> [provisioner\_log](#output\_provisioner\_log) | GCP Log Explorer for the provisioner |
 
 ---
 

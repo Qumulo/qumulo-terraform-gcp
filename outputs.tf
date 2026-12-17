@@ -27,7 +27,7 @@ output "applied_wrapper_version" {
 
 output "cluster_name" {
   description = "Name of the Qumulo cluster"
-  value       = qumulo_filesystem_gcp.cluster.name
+  value       = qumulo_filesystem_gcp.cluster.cluster_name
 }
 
 output "cluster_uuid" {
@@ -81,7 +81,6 @@ output "primary_ips" {
 }
 
 output "provisioner_log" {
-  description = "CloudWatch Log for the provisioner"
-  #value       = "https://${var.region}.console.gcp.amazon.com/cloudwatch/home?region=${var.region}#logsV2:log-groups/log-group/$252Fqumulo$252F${qumulo_filesystem_gcp.cluster.deployment_unique_name}$252Fprovisioner"
+  description = "GCP Log Explorer for the provisioner"
   value = "https://console.cloud.google/logs/query;query=SEARCH%2528%22%60${qumulo_filesystem_gcp.cluster.deployment_unique_name}-provisioner%60%22%2529"
 }

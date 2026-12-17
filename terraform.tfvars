@@ -98,10 +98,10 @@ provisioner_hooks_files = {
 # ----- Configured and monitored with the Qumulo Nexus UI.  Look for the Threat Detection tab for the cluster.
 # ----- NOTE: This Terraform requires connectivity to the CNQ cluster to create the RBAC role.  If you only have GCP API connectivity in your Terraform environment this module will fail.
 #
-# cluster_dns_name                - DNS Name for the cluster.  Leave null to automatically pickup the QDNS or NLB DNS name.
-#                                   Ignored if using floating IPs without QDNS.
+# cluster_dns_name                - DNS Name for the cluster.
+#                                   Ignored if using floating IPs without QDNS (QDNS is not yet supported in this TF).
 # np_deletion_protection          - Causes Terraform to throw an error upon destroy for the NeuralProtect resource.  Safegaurd your NeuralProtect instance.  Default = true.  Set to false to destroy.
-# np_machine_type                 - The GCE machine type for NeuralProtect. Default = null, which uses the provider default (n2d-standard-16).
+# np_machine_type                 - The GCE machine type for NeuralProtect. Default = null, which uses the provider default (n2-standard-4).
 # np_provision                    - true/false to enable deployment of the NeuralProtect.
 cluster_dns_name       = null
 np_deletion_protection = true

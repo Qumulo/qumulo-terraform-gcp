@@ -27,8 +27,8 @@ provider "google" {
 
 provider "qumulo" {
   gcp {
-    # Standard GCP credential chain applies (env vars, shared config, SSO,
-    # instance profile). No credentials block is required here.
+    # Standard GCP credential chain applies (Application Default Credentials
+    # or an attached service account). No credentials block is required here.
     # profile   = "my-profile"   # optional, overrides GCP_PROFILE
   }
   nexus_api_token      = module.secrets.resolved_token

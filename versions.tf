@@ -26,14 +26,10 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = "8.8.1"
+      version = "~> 8.8.1"
     }
     null = {
       source  = "hashicorp/null"
-      version = ">= 3.1"
-    }
-    random = {
-      source  = "hashicorp/random"
       version = ">= 3.1"
     }
     qumulo = {

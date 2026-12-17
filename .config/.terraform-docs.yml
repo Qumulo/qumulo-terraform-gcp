@@ -19,7 +19,7 @@ content: |-
   ## Getting Started with Cloud Native Qumulo (CNQ)
   For an overview of CNQ, its reference architecture, and limits, see [How Cloud Native Qumulo Works](https://docs.qumulo.com/cloud-native-gcp-administrator-guide/getting-started/how-cloud-native-qumulo-works.html) and for prerequisites and detailed instructions, see [Deploying Cloud Native Qumulo on GCP with Terraform](https://docs.qumulo.com/cloud-native-gcp-administrator-guide/getting-started/terraform.html) on the Documentation Portal.
 
-  Qumulo Core >= 7.11.0 is required for this Terraform
+  Qumulo Core >= 7.10.3 is required for this Terraform to support CNQ on GCP Cold
 
   > ✅ **Tip:** For help with deployment, configuration, updates, scaling out your cluster, and best practices for high performance, [message us on Slack](https://docs.qumulo.com/contacting-qumulo-care-team.html).
 
@@ -43,7 +43,7 @@ content: |-
   ```hcl
   ns_provision     = true
   ns_allow_cidrs   = null # CIDR blocks allowed to reach the UI on TCP 443. Null allows the cluster VPC CIDR.
-  ns_instance_type = null # Null uses the provider default (n2d-standard-16).
+  ns_machine_type  = null # Null uses the provider default (n2d-standard-16).
   ```
 
   Deletion protection follows `deletion_protection` for the Qumulo Cluster.
@@ -51,8 +51,8 @@ content: |-
   ### Networking requirements
 
   - The appliance subnet needs outbound HTTPS (for example through a NAT gateway) to `qumulo-neuralsearch.s3.us-west-2.amazonaws.com`, `get.docker.com`, `download.docker.com`, `public.ecr.aws`, the Ubuntu package mirrors`. If any are blocked, the apply waits until `provider_timeout_minutes` expires.
-  - The appliance must reach the cluster on TCP 8000 and NFS. The default `allow_cidrs` covers this because the VPC CIDR is always included. If you bring your own cluster security group with `cluster_security_group_id`, add these rules yourself.
-  - The UI listens on TCP 443 at the appliance private IP. Add peered VPC, VPN, or Direct Connect ranges to `neuralsearch_allow_cidrs` to reach it from outside the VPC.
+  - The appliance must reach the cluster on TCP 8000 and NFS. The default `allow_cidrs` covers this because the VPC CIDR is always included.
+  - The UI listens on TCP 443 at the appliance private IP. Add peered VPC, VPN, or Direct Connect ranges to `ns_allow_cidrs` to reach it from outside the VPC.
 
   ### First-boot wizard
 
@@ -82,13 +82,13 @@ content: |-
 
   The Threat Detection VM needs outbound HTTPS to your Qumulo Nexus API (artifacts proxy, fleet-service license channel, and appliance registration) and to your cloud provider APIs.
 
-  Custom or hardened images must include `curl`, `gnupg`, and `python3` (installed from apt by default). Bootstrap reads the cluster bearer from the dedicated TD Secrets Manager secret via the instance profile. Missing Elastio package dependencies may be satisfied from the image's Ubuntu apt sources during `dpkg` install.
+  Custom or hardened images must include `curl`, `gnupg`, and `python3` (installed from apt by default). Bootstrap reads the cluster bearer from the dedicated TD Secret Manager secret via the VM profile. Missing Elastio package dependencies may be satisfied from the image's Ubuntu apt sources during `dpkg` install.
 
   ### Example Usage
 
   ```hcl
   np_deletion_protection = true
-  np_instance_type       = "n4d-standard-16"
+  np_machine_type        = "n4d-standard-16"
   np_provision           = true
   ```
   ### Accessing the NeuralProtect Dashboard

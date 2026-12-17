@@ -79,8 +79,9 @@ variable "cluster_fqdn" {
     condition = var.cluster_fqdn == null || try(
       length(var.cluster_fqdn) <= 64 &&
       can(regex("^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", var.cluster_fqdn)), false
+
     )
-    error_message = "The fqdn must use lowercase, start and end with letters only, and may contain . and -"
+    error_message = "The fqdn must use lowercase, may contain . and -, but not start or end with . or -"
   }
 }
 
@@ -117,13 +118,13 @@ variable "deletion_protection" {
 }
 
 variable "deployment_name" {
-  description = "Cluster name (2-15 alphanumeric characters). Used as a prefix for GCP resources created for this cluster."
+  description = "Cluster name (2-16 alphanumeric characters). Used as a prefix for GCP resources created for this cluster."
   type        = string
   nullable    = false
 }
 
 variable "floating_ip_count" {
-  description = "OPTIONAL: Number of floating IPs. Must be 0, or between 3 and 100. NOT applicable with multi-AZ deployments."
+  description = "OPTIONAL: Number of floating IPs. Must be 0, or between 3 and 100."
   type        = number
   default     = 12
   nullable    = false
@@ -228,7 +229,7 @@ variable "np_provision" {
 }
 
 variable "ns_allow_cidrs" {
-  description = "OPTIONAL: CIDR blocks allowed to reach the NeuralSearch UI on TCP 443. Defaults to the cluster VPC CIDR. Add peered VPC, VPN, or Direct Connect ranges here."
+  description = "OPTIONAL: CIDR blocks allowed to reach the NeuralSearch UI on TCP 443. Defaults to the cluster VPC CIDR. Add peered VPC, VPN, or Cloud Interconnect ranges here."
   type        = list(string)
   default     = null
   nullable    = true

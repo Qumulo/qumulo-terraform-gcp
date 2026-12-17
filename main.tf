@@ -21,9 +21,6 @@
 #SOFTWARE.
 
 data "google_compute_subnetwork" "selected" {
-  #name    = var.subnetwork
-  #project = var.project_id
-  #region  = var.region
   self_link = local.subnet_self_link
 }
 
