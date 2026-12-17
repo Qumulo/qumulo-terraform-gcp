@@ -2,10 +2,10 @@
 # *********** GCP Variables ***********
 # deployment_name               - A name for this deployment, lower case, 2-36 characters.
 # availability_zones            - GCP AZs for the Qumulo GCE VMs.  Specify a single AZ or three unique AZs in the region for a multi-AZ cluster.
-# instance_type                 - GCE instance type for the cluster. Prefer z3-highmem or z4d-highmem.  Supported families include n2-highmem, n2d-highmem, z3-highmem, and z4d-highmem.
-# project_id                    - GCP project id.
+# machine_type                  - GCE machine type for the cluster. Prefer z3-highmem.  Supported families include n2-highmem, n2d-highmem, or z3-highmem.
+# project_id                    - GCP project id.  For shared VPC deployments this is the service project, not the host project
 # region                        - GCP region for deployment.
-# subnet_network                - Subnet for the deployment.
+# subnet_network                - Subnet for the deployment.  For shared VPC deployments this is the self link to the host project's subnet like: projects/my-host-project/regions/us-central1/subnetworks/shared-subnet
 # allow_cidrs                   - (OPTIONAL) CIDR blocks allowed to access the cluster (the VPC CIDR is used by default). Production clusters should restrict to known client/management networks. ie: 10.0.1.0/24
 # kms_key_name                  - (OPTIONAL) KMS key name for encrypting GCP services like Persistent Disk and GCS (immutable after creation). Qumulo encrypts all data independent of GCP default or KMS keys.
 # node_image                    - (OPTIONAL) Pinned image for cluster nodes (partial form, e.g. projects/PROJECT/global/images/IMAGE). Takes precedence over node_image_project / node_image_family when both are set. 
@@ -19,9 +19,9 @@
 # labels                        - (OPTIONAL) Labels to apply to all GCP resources created for this cluster.
 
 #-----------REQUIRED-------------------
-deployment_name = "my-deployment-name"
+deployment_name    = "my-deployment-name"
 availability_zones = ["us-west1-a"]
-instance_type      = "z3-highmem-8-highlssd"
+machine_type       = "z3-highmem-8-highlssd"
 project_id         = "my-project-id"
 region             = "us-west1"
 subnetwork         = "my-subnetwork-name"
@@ -38,9 +38,9 @@ provisioner_image_project = null
 provisioner_machine_type  = null
 service_account_email     = null
 labels = {
-  owner        = "owners-name"
-  department   = "owners-department"
-  purpose      = "owners-purpose"
+  owner      = "owners-name"
+  department = "owners-department"
+  purpose    = "owners-purpose"
 }
 
 # ***** Qumulo Cluster Variables ******
@@ -71,7 +71,7 @@ cluster_stall_window_minutes  = 20
 cluster_version               = null
 floating_ip_count             = 12
 node_replacement_when_changed = null
-provider_timeout_minutes      = 20
+provider_timeout_minutes      = 30
 soft_capacity_limit_tb        = null
 
 # ***** Miscellaneous Variables *******
@@ -121,8 +121,8 @@ np_provision           = false
 #
 # ns_allow_cidrs        - CIDR blocks allowed to reach the NeuralSearch UI on TCP 443.  Default = null, which allows the cluster VPC CIDR.
 #                                       Add peered VPC, VPN, or Direct Connect ranges here.
-# ns_machine_type       - GCP mahcine type.  Default = null, which uses the provider default (n2d-standard-16).
+# ns_machine_type       - GCE machine type.  Default = null, which uses the provider default (n2d-standard-16).
 # ns_provision          - true/false to enable deployment of NeuralSearch.  Default = false.
 ns_allow_cidrs  = null
-ns_machine_type = null
+ns_machine_type = "n4d-standard-16"
 ns_provision    = false

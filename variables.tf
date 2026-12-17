@@ -129,12 +129,6 @@ variable "floating_ip_count" {
   nullable    = false
 }
 
-variable "instance_type" {
-  description = "GCE instance type for the cluster. Prefer z3-highmem or z4d-highmem.  Supported families include n2-highmem, n2d-highmem, z3-highmem, and z4d-highmem."
-  type        = string
-  nullable    = false
-}
-
 variable "kms_key_name" {
   description = "OPTIONAL: KMS key name for encrypting GCP services like Persistent Disk and GCS (immutable after creation). Qumulo encrypts all data independent of GCP default or KMS keys."
   type        = string
@@ -147,6 +141,12 @@ variable "labels" {
   type        = map(string)
   default     = null
   nullable    = true
+}
+
+variable "machine_type" {
+  description = "GCE machine type for the cluster. Prefer z3-highmem.  Supported families include n2-highmem, n2d-highmem, or z3-highmem."
+  type        = string
+  nullable    = false
 }
 
 variable "nexus_api_token_or_secrets_name" {

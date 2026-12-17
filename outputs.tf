@@ -20,6 +20,11 @@
 #OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE 
 #SOFTWARE.
 
+output "applied_wrapper_version" {
+  description = "The version of the Qumulo Terraform Wrapper applied."
+  value       = local.applied_wrapper_version
+}
+
 output "cluster_name" {
   description = "Name of the Qumulo cluster"
   value       = qumulo_filesystem_gcp.cluster.name

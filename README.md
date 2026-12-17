@@ -27,9 +27,9 @@ module "cloud_native_qumulo" {
   source = "git::https://github.com/Qumulo/qumulo-terraform-gcp.git?ref=v3.0"
   # *********** GCP Variables ***********
   #-----------REQUIRED-------------------
-  deployment_name = "my-deployment-name"
+  deployment_name    = "my-deployment-name"
   availability_zones = ["us-west1-a"]
-  instance_type      = "z3-highmem-8-highlssd"
+  machine_type       = "z3-highmem-8-highlssd"
   project_id         = "my-project-id"
   region             = "us-west1"
   subnetwork         = "my-subnetwork-name"
@@ -46,9 +46,9 @@ module "cloud_native_qumulo" {
   provisioner_machine_type  = null
   service_account_email     = null
   labels = {
-    owner        = "owners-name"
-    department   = "owners-department"
-    purpose      = "owners-purpose"
+    owner      = "owners-name"
+    department = "owners-department"
+    purpose    = "owners-purpose"
   }
 
   # ***** Qumulo Cluster Variables ******
@@ -65,7 +65,7 @@ module "cloud_native_qumulo" {
   cluster_version               = null
   floating_ip_count             = 12
   node_replacement_when_changed = null
-  provider_timeout_minutes      = 20
+  provider_timeout_minutes      = 30
   soft_capacity_limit_tb        = null
 }
 
@@ -160,7 +160,7 @@ Set `np_deletion_protection = true` to protect the appliance VM instance with te
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
 | <a name="requirement_google"></a> [google](#requirement\_google) | 8.8.1 |
 | <a name="requirement_null"></a> [null](#requirement\_null) | >= 3.1 |
-| <a name="requirement_qumulo"></a> [qumulo](#requirement\_qumulo) | >= 1.4.36 |
+| <a name="requirement_qumulo"></a> [qumulo](#requirement\_qumulo) | >= 1.4.39 |
 | <a name="requirement_random"></a> [random](#requirement\_random) | >= 3.1 |
 
 ## Inputs
@@ -180,9 +180,9 @@ Set `np_deletion_protection = true` to protect the appliance VM instance with te
 | <a name="input_deletion_protection"></a> [deletion\_protection](#input\_deletion\_protection) | Enables GCE Termination protection and prevents Terraform from destroying non-empty GCS Buckets | `bool` | `true` | no |
 | <a name="input_deployment_name"></a> [deployment\_name](#input\_deployment\_name) | Cluster name (2-15 alphanumeric characters). Used as a prefix for GCP resources created for this cluster. | `string` | n/a | yes |
 | <a name="input_floating_ip_count"></a> [floating\_ip\_count](#input\_floating\_ip\_count) | OPTIONAL: Number of floating IPs. Must be 0, or between 3 and 100. NOT applicable with multi-AZ deployments. | `number` | `12` | no |
-| <a name="input_instance_type"></a> [instance\_type](#input\_instance\_type) | GCE instance type for the cluster. Prefer z3-highmem or z4d-highmem.  Supported families include n2-highmem, n2d-highmem, z3-highmem, and z4d-highmem. | `string` | n/a | yes |
 | <a name="input_kms_key_name"></a> [kms\_key\_name](#input\_kms\_key\_name) | OPTIONAL: KMS key name for encrypting GCP services like Persistent Disk and GCS (immutable after creation). Qumulo encrypts all data independent of GCP default or KMS keys. | `string` | `null` | no |
 | <a name="input_labels"></a> [labels](#input\_labels) | OPTIONAL: Labels to apply to all GCP resources created for this cluster. | `map(string)` | `null` | no |
+| <a name="input_machine_type"></a> [machine\_type](#input\_machine\_type) | GCE machine type for the cluster. Prefer z3-highmem.  Supported families include n2-highmem, n2d-highmem, or z3-highmem. | `string` | n/a | yes |
 | <a name="input_nexus_api_token_or_secrets_name"></a> [nexus\_api\_token\_or\_secrets\_name](#input\_nexus\_api\_token\_or\_secrets\_name) | Provide either a plaintext Nexus API token or an GCP Secrets Name for the token. | `string` | n/a | yes |
 | <a name="input_node_count"></a> [node\_count](#input\_node\_count) | Number of nodes in the cluster. Valid values: 1 (single node), or 3-24. 1 and 4 not allowed for multi-AZ. | `number` | n/a | yes |
 | <a name="input_node_hooks_files"></a> [node\_hooks\_files](#input\_node\_hooks\_files) | OPTIONAL: Pre and post userdata hooks files for Cluster Nodes. | `map(string)` | `null` | no |
@@ -212,6 +212,7 @@ Set `np_deletion_protection = true` to protect the appliance VM instance with te
 
 | Name | Description |
 |------|-------------|
+| <a name="output_applied_wrapper_version"></a> [applied\_wrapper\_version](#output\_applied\_wrapper\_version) | The version of the Qumulo Terraform Wrapper applied. |
 | <a name="output_cluster_name"></a> [cluster\_name](#output\_cluster\_name) | Name of the Qumulo cluster |
 | <a name="output_cluster_soft_capacity_limit_tb"></a> [cluster\_soft\_capacity\_limit\_tb](#output\_cluster\_soft\_capacity\_limit\_tb) | Total capacity the cluster may consume.  Only used capacity is billed. |
 | <a name="output_cluster_uuid"></a> [cluster\_uuid](#output\_cluster\_uuid) | UUID of the Qumulo cluster |

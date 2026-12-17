@@ -20,15 +20,20 @@
 #OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE 
 #SOFTWARE.
 
-# **** Version 3.0 ****
-
 data "google_compute_subnetwork" "selected" {
-  name    = var.subnetwork
-  project = var.project_id
-  region  = var.region
+  #name    = var.subnetwork
+  #project = var.project_id
+  #region  = var.region
+  self_link = local.subnet_self_link
 }
 
 locals {
+  #Wrapper version
+  applied_wrapper_version = "3.0"
+
+  #Build the self-link for the subnet for deployments that are deploying in the host project.  For shared VPC the self_link must be provided.
+  subnet_self_link = startswith(var.subnetwork, "https://") ? var.subnetwork : (startswith(var.subnetwork, "projects/") ? "https://www.googleapis.com/compute/v1/${var.subnetwork}" : "https://www.googleapis.com/compute/v1/projects/${var.project_id}/regions/${var.region}/subnetworks/${var.subnetwork}")
+
   #Get the state of Private Google Access for the subnet
   subnet_private_access = data.google_compute_subnetwork.selected.private_ip_google_access
 
@@ -80,7 +85,7 @@ resource "qumulo_filesystem_gcp" "cluster" {
   deletion_protection           = var.deletion_protection
   deployment_name               = var.deployment_name
   floating_ip_count             = local.floating_ip_count
-  instance_type                 = var.instance_type
+  instance_type                 = var.machine_type
   kms_key_name                  = var.kms_key_name
   networking_mode               = "host_managed"
   node_boot_disk_size_gb        = 256

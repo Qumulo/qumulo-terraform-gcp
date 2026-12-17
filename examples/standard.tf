@@ -2,9 +2,9 @@ module "cloud_native_qumulo" {
   source = "git::https://github.com/Qumulo/qumulo-terraform-gcp.git?ref=v3.0"
   # *********** GCP Variables ***********
   #-----------REQUIRED-------------------
-  deployment_name = "my-deployment-name"
+  deployment_name    = "my-deployment-name"
   availability_zones = ["us-west1-a"]
-  instance_type      = "z3-highmem-8-highlssd"
+  machine_type       = "z3-highmem-8-highlssd"
   project_id         = "my-project-id"
   region             = "us-west1"
   subnetwork         = "my-subnetwork-name"
@@ -21,9 +21,9 @@ module "cloud_native_qumulo" {
   provisioner_machine_type  = null
   service_account_email     = null
   labels = {
-    owner        = "owners-name"
-    department   = "owners-department"
-    purpose      = "owners-purpose"
+    owner      = "owners-name"
+    department = "owners-department"
+    purpose    = "owners-purpose"
   }
 
   # ***** Qumulo Cluster Variables ******
@@ -40,7 +40,7 @@ module "cloud_native_qumulo" {
   cluster_version               = null
   floating_ip_count             = 12
   node_replacement_when_changed = null
-  provider_timeout_minutes      = 20
+  provider_timeout_minutes      = 30
   soft_capacity_limit_tb        = null
 }
 
