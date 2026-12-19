@@ -22,6 +22,14 @@
 
 data "google_compute_subnetwork" "selected" {
   self_link = local.subnet_self_link
+
+  #The data source is read on every plan, so this fails the plan, before anything is created, whenever the subnet has Private Google Access turned off.
+  lifecycle {
+    postcondition {
+      condition     = self.private_ip_google_access
+      error_message = "Private Google Access is required to avoid GCS egress charges for subnet=${self.name}. Please enable Private Google Access on the subnet."
+    }
+  }
 }
 
 locals {
@@ -31,9 +39,6 @@ locals {
   #Build the self-link for the subnet for deployments that are deploying in the host project.  For shared VPC the self_link must be provided.
   subnet_self_link = startswith(var.subnetwork, "https://") ? var.subnetwork : (startswith(var.subnetwork, "projects/") ? "https://www.googleapis.com/compute/v1/${var.subnetwork}" : "https://www.googleapis.com/compute/v1/projects/${var.project_id}/regions/${var.region}/subnetworks/${var.subnetwork}")
 
-  #Get the state of Private Google Access for the subnet
-  subnet_private_access = data.google_compute_subnetwork.selected.private_ip_google_access
-
   #Logic to decide FIPS count to provision
   floating_ip_count = var.floating_ip_count == 0 ? 0 : (var.node_count > var.floating_ip_count ? var.node_count : var.floating_ip_count)
 
@@ -42,16 +47,12 @@ locals {
   allow_cidrs_ns      = var.ns_allow_cidrs == null ? [data.google_compute_subnetwork.selected.ip_cidr_range] : distinct(concat([data.google_compute_subnetwork.selected.ip_cidr_range], var.ns_allow_cidrs))
 }
 
-resource "null_resource" "private_google_access_is_false" {
-  # trigger on every terraform apply
-  triggers = {
-    always_run = timestamp()
-  }
+#Wrapper 3.0 checked Private Google Access with a null_resource whose trigger was timestamp(), so every plan showed one resource to replace. The check now lives on the subnetwork data source above. This forgets the old resource without destroying anything.
+removed {
+  from = null_resource.private_google_access_is_false
+
   lifecycle {
-    precondition {
-      condition     = local.subnet_private_access
-      error_message = "Private Google Access is required to avoid GCS egress charges for subnet=${data.google_compute_subnetwork.selected.name}. Please enable Private Google Access on the subnet."
-    }
+    destroy = false
   }
 }
 
