@@ -82,5 +82,5 @@ output "primary_ips" {
 
 output "provisioner_log" {
   description = "GCP Log Explorer for the provisioner"
-  value = "https://console.cloud.google/logs/query;query=SEARCH%2528%22%60${qumulo_filesystem_gcp.cluster.deployment_unique_name}-provisioner%60%22%2529"
+  value       = "https://console.cloud.google/logs/query;query=SEARCH%2528%22%60${qumulo_filesystem_gcp.cluster.deployment_unique_name}-provisioner%60%22%2529"
 }

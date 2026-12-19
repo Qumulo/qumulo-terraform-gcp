@@ -28,10 +28,6 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 8.8.1"
     }
-    null = {
-      source  = "hashicorp/null"
-      version = ">= 3.1"
-    }
     qumulo = {
       source  = "qumulo-terraform-registry.s3.us-east-1.amazonaws.com/qumulo/qumulo"
       version = ">= 1.4.39"
